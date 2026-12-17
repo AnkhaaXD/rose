@@ -53,6 +53,7 @@
     font-style: italic;
     font-weight: 300;
     font-size: clamp(28px, 4.6vw, 52px);
+    line-height: 1.32;
     letter-spacing: 0.04em;
     color: rgba(255, 240, 244, 0.96);
     text-shadow:
@@ -62,14 +63,27 @@
     filter: blur(10px);
     transform: translateY(14px) scale(0.98);
     transition:
-      opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1),
-      filter 1.8s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+      opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 1.5s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .message-text.invite {
+    font-size: clamp(22px, 3.5vw, 40px);
+    letter-spacing: 0.025em;
   }
   .message-text.revealed {
     opacity: 1;
     filter: blur(0px);
     transform: translateY(0) scale(1);
+  }
+  .message-text.fading-out {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(-10px) scale(0.985);
+    transition:
+      opacity 1.05s ease,
+      filter 1.05s ease,
+      transform 1.05s ease;
   }
   .message-line {
     width: 48px;
@@ -1206,16 +1220,47 @@
   let lastInteractTime = -10;
 
   // Clean initial state: ZERO text on screen until she touches, taps, or rotates the rose!
+  const MSG_GREETING = 'сайн уу хөөрхөн өө';
+  const MSG_INVITE = 'Таныг кофе уух болзоонд урьж болох болов уу?';
   const messageText = document.getElementById('messageText');
   const messageLine = document.getElementById('messageLine');
   let messageRevealed = false;
+  let swapTimerA = null;
+  let swapTimerB = null;
+
+  function clearMessageTimers() {
+    clearTimeout(swapTimerA);
+    clearTimeout(swapTimerB);
+    swapTimerA = null;
+    swapTimerB = null;
+  }
 
   function revealIfNeeded() {
     if (!messageRevealed) {
       messageRevealed = true;
+      clearMessageTimers();
+      messageText.textContent = MSG_GREETING;
+      messageText.classList.remove('invite', 'fading-out');
+      // Force reflow so transition always plays cleanly
+      void messageText.offsetWidth;
       messageText.classList.add('revealed');
       messageLine.classList.add('revealed');
       triggerSparkBurst();
+
+      // After letting the greeting breathe, dissolve smoothly into the coffee date invite
+      swapTimerA = setTimeout(() => {
+        messageText.classList.remove('revealed');
+        messageText.classList.add('fading-out');
+
+        swapTimerB = setTimeout(() => {
+          messageText.textContent = MSG_INVITE;
+          messageText.classList.remove('fading-out');
+          messageText.classList.add('invite');
+          void messageText.offsetWidth;
+          messageText.classList.add('revealed');
+          triggerSparkBurst();
+        }, 1100);
+      }, 4200);
     }
     if (!musicPlaying) startMusic();
   }
@@ -1277,8 +1322,10 @@
     targetYaw = 0.04;
     targetPitch = 0.24;
     targetRadius = 7.4;
+    clearMessageTimers();
     messageRevealed = false;
-    messageText.classList.remove('revealed');
+    messageText.classList.remove('revealed', 'fading-out', 'invite');
+    messageText.textContent = MSG_GREETING;
     messageLine.classList.remove('revealed');
   });
 
